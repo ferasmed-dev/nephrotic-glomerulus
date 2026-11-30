@@ -3,7 +3,7 @@ import { STRINGS, LANGS, pickLang } from './i18n.js';
 import { renderGlomerulus, renderIF, layersOf, swatchFor, ANAT } from './glomerulus.js';
 import { renderBarrier, startParticles, PCOLOR } from './barrier.js';
 import { mount3d } from './view3d.js';
-import { lineChart, barChartLog } from './charts.js';
+import { barChartLog } from './charts.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -298,7 +298,7 @@ function renderExploreShell() {
       <button type="button" class="btn" id="tplay">${esc(S.play)}</button></div>`;
   }
   const timeCard = time
-    ? `<section class="card a-time"><h3>${esc(S.timeTitle)} <span class="tag" title="${esc(S.footerModel)}">${esc(S.modelTag)}</span></h3>${time}<p class="live" id="live" aria-live="polite"></p><p class="note" id="tnote"></p><div class="charts" id="charts"></div></section>`
+    ? `<section class="card a-time"><h3>${esc(S.timeTitle)} <span class="tag" title="${esc(S.footerModel)}">${esc(S.modelTag)}</span></h3>${time}<p class="live" id="live" aria-live="polite"></p><p class="note" id="tnote"></p></section>`
     : `<section class="card a-time"><h3>${esc(S.timeTitle)}</h3><p class="note">${esc(S.noTimeModel)}</p></section>`;
 
   $('#app').innerHTML = `<div class="g-explore">
@@ -427,7 +427,7 @@ function toggleSteps() {
   let i = state.step == null ? -1 : state.step;
   const tick = () => { i = (i + 1) % steps.length; setHighlight(steps[i][0], i); };
   tick();
-  stepTimer = setInterval(tick, 2600);
+  stepTimer = setInterval(tick, 5200);
   $('#splay').textContent = S.stop;
 }
 
@@ -450,7 +450,7 @@ function toggleTimePlay() {
     if (d) d.value = state.sc[key];
     updateDynamic();
     if (state.sc[key] >= max) stopTime();
-  }, 80);
+  }, 160);
   $('#tplay').textContent = S.stop;
 }
 
@@ -506,20 +506,6 @@ function renderRisk(labs) {
     <p class="small">${esc(r.reasons.map((k) => S.riskReasons[k]).join(' · '))}</p><p><b>${esc(S.riskTx[r.risk])}</b></p><p class="note">${esc(S.riskNote)}</p>`;
 }
 
-const fmtWeek = (v, tick) => (tick ? nf(v, Number.isInteger(v) ? 0 : 1) : `${lang === 'es' ? 'Sem.' : 'Wk'} ${nf(v, Number.isInteger(v) ? 0 : 2)}`);
-const fmtMonth = (v, tick) => (tick ? nf(v, Number.isInteger(v) ? 0 : 1) : `${lang === 'es' ? 'Mes' : 'Month'} ${nf(v, Number.isInteger(v) ? 0 : 2)}`);
-
-function podoChart(el, ids, cursor = null, highlight = null) {
-  const x = M.podoSeries('mcd', 0.25).week;
-  const age = highlight ? M.ageOf(highlight) : 'adult';
-  lineChart(el, {
-    title: S.podoChart, x, yMin: 0, yMax: 12, xLabel: S.weekLabel, yLabel: 'g/g',
-    series: ids.map((pid) => ({ name: S.entities[pid].short, color: CAT[PODO_IDS.indexOf(pid)], dash: highlight != null && pid !== highlight, values: x.map((w) => M.podoUpcr(pid, w)) })),
-    hlines: [{ y: 3.5, label: S.nephroticLine }, { y: 0.3, label: S.crLine }],
-    markers: highlight && M.PODO[highlight].therapy === 'steroids' ? [{ x: M.resistanceWeek(age), label: S.resistMark(age) }] : [],
-    cursor, fmtX: fmtWeek, fmtY: (v) => nf(v, v < 1 ? 2 : 1), tableSummary: S.tableView,
-  });
-}
 
 function updateDynamic() {
   const id = state.entity;
@@ -528,7 +514,6 @@ function updateDynamic() {
   $('#labs').innerHTML = renderLabs(labs, age, { onlyAbnormal: state.onlyAbnormal });
   renderCascade(labs, id);
   renderRisk(labs);
-  const charts = $('#charts');
   if (isPodo(id)) {
     const w = state.sc.week;
     $('#tOut').textContent = nf(w, Number.isInteger(w) ? 0 : 1);
@@ -539,8 +524,6 @@ function updateDynamic() {
     const atR = M.remission(M.podoUpcr(id, rw), u0, age, M.podoLabs(id, rw).albumin);
     const crw = M.weekOfRemission(id);
     $('#tnote').textContent = `${S.podoOutcome({ therapy: M.PODO[id].therapy, crWeek: crw == null ? null : nf(Math.ceil(crw)), resistWeek: rw, atResist: atR })} ${S.podoNote}`;
-    charts.innerHTML = '<div class="chart" id="ch1"></div>';
-    podoChart($('#ch1'), PODO_IDS, w, id);
   } else if (course(id) === 'mn') {
     const sc = state.sc;
     const opts = M.mnOpts(sc);
@@ -550,17 +533,6 @@ function updateDynamic() {
     $('#live').textContent = S.mnLive({ month: nf(sc.month, Number.isInteger(sc.month) ? 0 : 1), pla2r: nf(labs.pla2r, labs.pla2r < 10 ? 1 : 0), upcr: nf(labs.upcr, labs.upcr < 1 ? 2 : 1), alb: nf(labs.albumin, 1) });
     const ms = M.mnMilestones(opts.txMonth, opts.pla2r0);
     $('#tnote').textContent = `${S.mnMilestones(ms, (v) => (v == null ? S.notReached : S.monthN(nf(v, Number.isInteger(v) ? 0 : 1))))} ${S.mnNote}`;
-    const m = M.mnModel({ txMonth: opts.txMonth, pla2r0: opts.pla2r0 });
-    const mNo = M.mnModel({ txMonth: null, pla2r0: opts.pla2r0 });
-    const marks = sc.noTx ? [] : [{ x: sc.txMonth, label: S.markers.tx, cls: 'vline tx' }];
-    const ser = (key) => (sc.noTx
-      ? [{ name: S.series.notx, color: CAT[1], values: mNo[key] }]
-      : [{ name: S.series.tx, color: CAT[0], values: m[key] }, { name: S.series.notx, color: CAT[1], dash: true, values: mNo[key] }]);
-    charts.innerHTML = '<div class="chart" id="ch1"></div><div class="chart" id="ch2"></div><div class="chart" id="ch3"></div>';
-    const common = { x: m.month, xLabel: S.monthLabel, markers: marks, cursor: sc.month, fmtX: fmtMonth, tableSummary: S.tableView };
-    lineChart($('#ch1'), { ...common, title: S.pla2rChart, yMin: 0, yMax: Math.max(60, opts.pla2r0 * 1.1), yLabel: S.units.pla2r, series: ser('pla2r'), hlines: [{ y: 14, label: S.lines.pos }, { y: 50, label: S.lines.high }], fmtY: (v) => nf(v, v < 10 ? 1 : 0) });
-    lineChart($('#ch2'), { ...common, title: S.upcrChart, yMin: 0, yMax: 10, yLabel: 'g/g', series: ser('upcr'), hlines: [{ y: 3.5, label: S.lines.nephrotic }, { y: 0.3, label: S.lines.cr }], fmtY: (v) => nf(v, v < 1 ? 2 : 1) });
-    lineChart($('#ch3'), { ...common, title: S.albChart, yMin: 1, yMax: 4.5, yLabel: 'g/dL', series: ser('albumin'), hlines: [{ y: 2.5, label: S.lines.thrombo }], fmtY: (v) => nf(v, 1) });
   }
   writeUrl();
 }
@@ -605,7 +577,6 @@ function renderCompare() {
     return `<tr class="${r.differs ? 'diff' : ''}" data-param="${r.key}"><th scope="row">${r.differs ? '<span class="neq" aria-hidden="true">≠</span> ' : ''}${esc(S.params[r.key])}<div class="small muted">${esc(S.normalIs(normalText(p, 'adult')))}</div></th>` +
       `<td>${p.kind === 'qual' ? '' : esc(valueText(p, r.a))} ${badge(r.statusA, p)}</td><td>${p.kind === 'qual' ? '' : esc(valueText(p, r.b))} ${badge(r.statusB, p)}</td></tr>`;
   }).join('');
-  const showPodo = PODO_IDS.includes(a) && PODO_IDS.includes(b) && a !== b;
   $('#app').innerHTML = `<div class="g-compare">
     <section class="card cmpctl">
       <label>${esc(S.entityA)} ${entitySelect('selA', a)}</label>
@@ -616,14 +587,12 @@ function renderCompare() {
     </section>
     <div class="cmpcols">${col(a, 'a')}${col(b, 'b')}</div>
     <section class="card"><h3>${esc(S.featuresTitle)}</h3><div class="tblwrap"><table class="cmp fcmp"><thead><tr><th></th><th>${esc(S.entities[a].short)}</th><th>${esc(S.entities[b].short)}</th><th></th></tr></thead><tbody>${feats}</tbody></table></div></section>
-    ${showPodo ? `<section class="card"><div class="chart" id="podoCmp"></div><p class="note">${esc(S.therapy.steroids)}</p></section>` : ''}
     <section class="card"><h3>${esc(S.labsTitle)}</h3><p class="note">${esc(S.labsNote)}</p><div class="tblwrap"><table class="cmp labs-cmp"><thead><tr><th></th><th>${esc(S.entities[a].short)}${ageA === 'child' ? ` (${esc(S.ageGroups.child)})` : ''}</th><th>${esc(S.entities[b].short)}${ageB === 'child' ? ` (${esc(S.ageGroups.child)})` : ''}</th></tr></thead><tbody>${labs}</tbody></table></div></section>
   </div>`;
   $('#selA').addEventListener('change', (ev) => { state.cmp.a = ev.target.value; renderCompare(); });
   $('#selB').addEventListener('change', (ev) => { state.cmp.b = ev.target.value; renderCompare(); });
   $('#swap').addEventListener('click', () => { [state.cmp.a, state.cmp.b] = [state.cmp.b, state.cmp.a]; renderCompare(); });
   $('#onlyDiff').addEventListener('change', (ev) => { state.cmp.onlyDiff = ev.target.checked; renderCompare(); });
-  if (showPodo) podoChart($('#podoCmp'), [a, b]);
   writeUrl();
 }
 
