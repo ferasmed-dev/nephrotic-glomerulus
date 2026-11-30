@@ -267,3 +267,8 @@ Settings → Pages → Deploy from a branch → `main` / `(root)`. The site appe
 ## License
 
 [MIT](LICENSE) © 2026 Feras Elhissi
+
+## Changes (November 2026)
+
+- Playback runs at half the previous speed so each step can be followed.
+- The evolution-over-time charts (untreated vs treated curves) were removed. The page's own disease information now sits in their place.
