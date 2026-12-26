@@ -264,6 +264,15 @@ Settings → Pages → Deploy from a branch → `main` / `(root)`. The site appe
 - Farreras-Rozman. *Medicina Interna*, sección de Nefrología. Elsevier.
 - Feehally J, Floege J, Tonelli M, Johnson RJ. *Comprehensive Clinical Nephrology*, 7th ed. Elsevier.
 
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Betts JG et al. *Anatomy and Physiology 2e*, 25.4 Microscopic Anatomy of the Kidney. OpenStax, 2022 (CC BY 4.0). https://openstax.org/books/anatomy-and-physiology-2e/pages/25-4-microscopic-anatomy-of-the-kidney
+- Chugh SS, Clement LC. “Idiopathic” minimal change nephrotic syndrome: a podocyte mystery nears the end. *Am J Physiol Renal Physiol*, 2023. https://pmc.ncbi.nlm.nih.gov/articles/PMC10878723/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
+
 ## License
 
 [MIT](LICENSE) © 2026 Feras Elhissi
